@@ -1,9 +1,9 @@
 === Low-Key ToolBar ===
 Contributors:      freeleaf
 Tags:              editor,gutenberg,toolbar
-Stable tag:        1.1.1
-Tested up to:      6.7
-Requires at least: 6.0
+Stable tag:        1.1.2
+Tested up to:      7.2
+Requires at least: 6.6
 Requires PHP:      7.4
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -38,6 +38,15 @@ By adjusting these properteis, the toolbar will be less noticeable, and it will 
 5. Toggle hovering zoomup
 
 == Changelog ==
+
+= 1.1.2 =
+* Fixed an issue where the bottom margin setting was always saved as 0.
+* Fixed an issue where reopening the settings sidebar reverted changes to the values from page load.
+* Settings are now saved only when they are changed.
+* Fixed a deprecation warning on PHP 8.1 or later.
+* Fixed a notice on the block-based widgets screen.
+* Fixed a possible conflict with other plugins that add admin body classes.
+* Requires WordPress 6.6 or later.
 
 = 1.1.1 =
 * Fixed deprecation warning.

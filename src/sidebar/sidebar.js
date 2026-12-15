@@ -2,7 +2,7 @@ import { registerPlugin } from "@wordpress/plugins";
 import api from "@wordpress/api";
 import { PluginSidebar, PluginSidebarMoreMenuItem } from "@wordpress/editor";
 import { PanelBody, ToggleControl, RangeControl } from "@wordpress/components";
-import { useState, useEffect, Fragment } from "@wordpress/element";
+import { useState, useEffect, useRef, Fragment } from "@wordpress/element";
 import { __ } from "@wordpress/i18n";
 
 // アイコンデータ
@@ -19,6 +19,15 @@ const LowKeyToolbarIcon = () => (
 	</svg>
 );
 
+// スライダー操作中の連続保存を防ぐための待ち時間（ミリ秒）
+const SAVE_DELAY = 500;
+
+const saveSettings = (settings) => {
+	api.loadPromise.then(() => {
+		new api.models.Settings(settings).save();
+	});
+};
+
 let PluginMetaFields = () => {
 	// set initial position
 	let opDef = parseFloat(lktb_opt["opacity"]);
@@ -31,6 +40,9 @@ let PluginMetaFields = () => {
 	const [margin, setMargin] = useState(marginDef);
 	const [showFlg, setShowFlg] = useState(opFlgDef);
 
+	const isFirstRender = useRef(true);
+	const pendingSettings = useRef(null);
+
 	useEffect(() => {
 		// change css value
 		document.body.style.setProperty("--toolbar_opacity", String(opacity));
@@ -38,33 +50,42 @@ let PluginMetaFields = () => {
 		document.body.style.setProperty("--toolbar_margin", String(margin));
 
 		// toggle body class
-		if (!showFlg) {
-			document.body.classList.remove("is_hover_effect");
-		} else {
-			document.body.classList.add("is_hover_effect");
+		document.body.classList.toggle("is_hover_effect", Boolean(showFlg));
+
+		// サイドバーを開いただけでは保存しない
+		if (isFirstRender.current) {
+			isFirstRender.current = false;
+			return;
 		}
 
+		// サイドバーを開き直したときに、変更後の値を初期値として使う
+		Object.assign(lktb_opt, { opacity, scale, margin, on_flg: showFlg });
+
 		// save data
-		api.loadPromise.then(() => {
-			const model = new api.models.Settings({
-				low_key_toolbar_on_flg: showFlg,
-				low_key_toolbar_opacity: opacity,
-				low_key_toolbar_scale: scale,
-				low_key_toolbar_margin: margin,
-			});
-			const save = model.save();
+		pendingSettings.current = {
+			low_key_toolbar_on_flg: Boolean(showFlg),
+			low_key_toolbar_opacity: opacity,
+			low_key_toolbar_scale: scale,
+			low_key_toolbar_margin: margin,
+		};
+		const timer = setTimeout(() => {
+			saveSettings(pendingSettings.current);
+			pendingSettings.current = null;
+		}, SAVE_DELAY);
 
-			/* 	save.success((response, status) => {
-							console.log(response);
-							console.log(status);
-						});
+		return () => clearTimeout(timer);
+	}, [opacity, scale, margin, showFlg]);
 
-				save.error((response, status) => {
-					console.log(response);
-					console.log(status);
-				}); */
-		});
-	});
+	// 保存待ちのままサイドバーが閉じられた場合は、すぐに保存する
+	useEffect(
+		() => () => {
+			if (pendingSettings.current) {
+				saveSettings(pendingSettings.current);
+				pendingSettings.current = null;
+			}
+		},
+		[],
+	);
 
 	return (
 		<Fragment>

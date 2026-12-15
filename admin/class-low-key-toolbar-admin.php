@@ -121,7 +121,7 @@ class Low_Key_Toolbar_Admin {
 				'show_in_rest'      => true,
 				'default'           => LOW_KEY_TOOLBAR_MARGIN,
 				'sanitize_callback' => function ( $value ) {
-					return $this->check_margin( $value, LOW_KEY_TOOLBAR_MARGIN );
+					return $this->check_margin( $value, LOW_KEY_TOOLBAR_MARGIN_MAX );
 				},
 			)
 		);
@@ -174,30 +174,34 @@ class Low_Key_Toolbar_Admin {
 	}
 
 	/**
-	 * ブロックは追加しないがツールバーを表示させるために登録は必要
+	 * Register the script for the block editor.
 	 *
-	 * @see https://developer.wordpress.org/block-editor/tutorials/block-tutorial/writing-your-first-block-type/
+	 * 依存関係とバージョンはビルド時に生成される index.asset.php から取得する
 	 */
-	public function create_block_init() {
-		// Register block editor script for backend.
-		// $dependencies = array( 'wp-i18n', 'wp-blocks', 'wp-edit-post', 'wp-element', 'wp-editor', 'wp-components', 'wp-data', 'wp-plugins', 'wp-edit-post' );
-
-		$dependencies = array( 'jquery', 'wp-api', 'wp-components', 'wp-edit-post', 'wp-element', 'wp-i18n', 'wp-plugins', 'wp-polyfill' );
+	public function register_script() {
+		$asset = require plugin_dir_path( __DIR__ ) . 'build/index.asset.php';
 
 		wp_register_script(
 			$this->plugin_name,
 			plugins_url( '/build/index.js', __DIR__ ),
-			$dependencies,
-			filemtime( plugin_dir_path( __DIR__ ) . 'build/index.js' ),
+			$asset['dependencies'],
+			$asset['version'],
 			true
 		);
+	}
 
-		register_block_type(
-			'create-block/low-key-toolbar',
-			array(
-				'editor_script' => $this->plugin_name,
-			)
-		);
+	/**
+	 * Enqueue the script for the block editor.
+	 *
+	 * ウィジェット画面では wp-editor を読み込むと警告が出るため除外する
+	 */
+	public function enqueue_script() {
+		$screen = get_current_screen();
+
+		if ( $screen && in_array( $screen->base, array( 'widgets', 'customize' ), true ) ) {
+			return;
+		}
+		wp_enqueue_script( $this->plugin_name );
 	}
 
 	/**
@@ -212,9 +216,9 @@ class Low_Key_Toolbar_Admin {
 
 		if ( 'edit' === $screen->base || 'post' === $screen->base ) {
 			if ( $on_flg ) {
-				$classes .= 'low_key_toolbar is_hover_effect';
+				$classes .= ' low_key_toolbar is_hover_effect';
 			} else {
-				$classes .= 'low_key_toolbar';
+				$classes .= ' low_key_toolbar';
 			}
 		}
 		return $classes;
@@ -228,6 +232,10 @@ class Low_Key_Toolbar_Admin {
 	public function enqueue_inline_style() {
 
 		$css = $this->inline_css();
+
+		if ( '' === $css ) {
+			return;
+		}
 
 		$depth = array();
 
@@ -250,13 +258,13 @@ class Low_Key_Toolbar_Admin {
 		global $post, $pagenow;
 
 		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {
-			return;
+			return '';
 		}
 
 		if ( apply_filters( 'replace_editor', false, $post ) === true ) {
-			return;
+			return '';
 		} elseif ( function_exists( 'use_block_editor_for_post' ) && ! use_block_editor_for_post( $post ) ) {
-				return;
+			return '';
 		}
 
 		$opacity = get_option( 'low_key_toolbar_opacity' );
