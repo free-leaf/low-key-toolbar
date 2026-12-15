@@ -27,6 +27,9 @@
 			],
 			"When hovering, Return to original size": [
 				"ホバーで元のサイズに拡大"
+			],
+			"Failed to save Low-Key ToolBar settings.": [
+				"Low-Key Toolbar の設定を保存できませんでした。"
 			]
 		}
 	}

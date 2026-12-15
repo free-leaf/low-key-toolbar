@@ -1,5 +1,6 @@
 import { registerPlugin } from "@wordpress/plugins";
-import api from "@wordpress/api";
+import apiFetch from "@wordpress/api-fetch";
+import { dispatch } from "@wordpress/data";
 import { PluginSidebar, PluginSidebarMoreMenuItem } from "@wordpress/editor";
 import { PanelBody, ToggleControl, RangeControl } from "@wordpress/components";
 import { useState, useEffect, useRef, Fragment } from "@wordpress/element";
@@ -22,9 +23,17 @@ const LowKeyToolbarIcon = () => (
 // スライダー操作中の連続保存を防ぐための待ち時間（ミリ秒）
 const SAVE_DELAY = 500;
 
+// ログイン中のユーザーの設定として保存する
 const saveSettings = (settings) => {
-	api.loadPromise.then(() => {
-		new api.models.Settings(settings).save();
+	apiFetch({
+		path: "/wp/v2/users/me",
+		method: "POST",
+		data: { meta: { low_key_toolbar_settings: settings } },
+	}).catch(() => {
+		dispatch("core/notices").createErrorNotice(
+			__("Failed to save Low-Key ToolBar settings.", "low-key-toolbar"),
+			{ id: "low-key-toolbar-save-error", type: "snackbar" },
+		);
 	});
 };
 
@@ -58,16 +67,13 @@ let PluginMetaFields = () => {
 			return;
 		}
 
+		const settings = { opacity, scale, margin, on_flg: Boolean(showFlg) };
+
 		// サイドバーを開き直したときに、変更後の値を初期値として使う
-		Object.assign(lktb_opt, { opacity, scale, margin, on_flg: showFlg });
+		Object.assign(lktb_opt, settings);
 
 		// save data
-		pendingSettings.current = {
-			low_key_toolbar_on_flg: Boolean(showFlg),
-			low_key_toolbar_opacity: opacity,
-			low_key_toolbar_scale: scale,
-			low_key_toolbar_margin: margin,
-		};
+		pendingSettings.current = settings;
 		const timer = setTimeout(() => {
 			saveSettings(pendingSettings.current);
 			pendingSettings.current = null;

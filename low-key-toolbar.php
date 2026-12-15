@@ -4,7 +4,7 @@
  * Description:       This plugin add translucent option to block editor toolbar.
  * Requires at least: 6.6
  * Requires PHP:      7.4
- * Version:           1.1.2
+ * Version:           1.2.0
  * Author:            Makoto Nakao
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Define constant value.
  */
-define( 'LOW_KEY_TOOLBAR_VERSION', '1.1.2' );
+define( 'LOW_KEY_TOOLBAR_VERSION', '1.2.0' );
 define( 'LOW_KEY_TOOLBAR_OPACITY', 0.4 );
 define( 'LOW_KEY_TOOLBAR_SCALE', 0.6 );
 define( 'LOW_KEY_TOOLBAR_MARGIN', 0 ); // default margin

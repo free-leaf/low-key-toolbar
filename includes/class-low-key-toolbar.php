@@ -155,7 +155,7 @@ class Low_Key_Toolbar {
 
 		$plugin_admin = new Low_Key_Toolbar_Admin( $this->get_low_key_toolbar(), $this->get_version() );
 
-		$this->loader->add_action( 'init', $plugin_admin, 'register_options' );
+		$this->loader->add_action( 'init', $plugin_admin, 'register_user_settings' );
 		$this->loader->add_action( 'init', $plugin_admin, 'register_script' );
 		$this->loader->add_action( 'enqueue_block_editor_assets', $plugin_admin, 'enqueue_script' );
 		$this->loader->add_filter( 'admin_body_class', $plugin_admin, 'add_admin_body_class' );
