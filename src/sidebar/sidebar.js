@@ -1,10 +1,13 @@
-import { registerPlugin } from "@wordpress/plugins";
-import apiFetch from "@wordpress/api-fetch";
-import { dispatch } from "@wordpress/data";
-import { PluginSidebar, PluginSidebarMoreMenuItem } from "@wordpress/editor";
-import { PanelBody, ToggleControl, RangeControl } from "@wordpress/components";
-import { useState, useEffect, useRef, Fragment } from "@wordpress/element";
-import { __ } from "@wordpress/i18n";
+import { registerPlugin } from '@wordpress/plugins';
+import apiFetch from '@wordpress/api-fetch';
+import { dispatch } from '@wordpress/data';
+import { PluginSidebar, PluginSidebarMoreMenuItem } from '@wordpress/editor';
+import { PanelBody, ToggleControl, RangeControl } from '@wordpress/components';
+import { useState, useEffect, useRef, Fragment } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+
+// PHP の wp_localize_script() で出力した設定値
+const options = window.lktb_opt;
 
 // アイコンデータ
 const LowKeyToolbarIcon = () => (
@@ -24,117 +27,120 @@ const LowKeyToolbarIcon = () => (
 const SAVE_DELAY = 500;
 
 // ログイン中のユーザーの設定として保存する
-const saveSettings = (settings) => {
-	apiFetch({
-		path: "/wp/v2/users/me",
-		method: "POST",
+const saveSettings = ( settings ) => {
+	apiFetch( {
+		path: '/wp/v2/users/me',
+		method: 'POST',
 		data: { meta: { low_key_toolbar_settings: settings } },
-	}).catch(() => {
-		dispatch("core/notices").createErrorNotice(
-			__("Failed to save Low-Key ToolBar settings.", "low-key-toolbar"),
-			{ id: "low-key-toolbar-save-error", type: "snackbar" },
+	} ).catch( () => {
+		dispatch( 'core/notices' ).createErrorNotice(
+			__( 'Failed to save Low-Key ToolBar settings.', 'low-key-toolbar' ),
+			{ id: 'low-key-toolbar-save-error', type: 'snackbar' }
 		);
-	});
+	} );
 };
 
-let PluginMetaFields = () => {
+const PluginMetaFields = () => {
 	// set initial position
-	let opDef = parseFloat(lktb_opt["opacity"]);
-	let scaleDef = parseFloat(lktb_opt["scale"]);
-	let marginDef = parseFloat(lktb_opt["margin"]);
-	let opFlgDef = "" === lktb_opt["on_flg"] ? false : lktb_opt["on_flg"];
+	const opDef = parseFloat( options.opacity );
+	const scaleDef = parseFloat( options.scale );
+	const marginDef = parseFloat( options.margin );
+	const opFlgDef = '' === options.on_flg ? false : options.on_flg;
 
-	const [opacity, setOpacity] = useState(opDef);
-	const [scale, setScale] = useState(scaleDef);
-	const [margin, setMargin] = useState(marginDef);
-	const [showFlg, setShowFlg] = useState(opFlgDef);
+	const [ opacity, setOpacity ] = useState( opDef );
+	const [ scale, setScale ] = useState( scaleDef );
+	const [ margin, setMargin ] = useState( marginDef );
+	const [ showFlg, setShowFlg ] = useState( opFlgDef );
 
-	const isFirstRender = useRef(true);
-	const pendingSettings = useRef(null);
+	const isFirstRender = useRef( true );
+	const pendingSettings = useRef( null );
 
-	useEffect(() => {
+	useEffect( () => {
 		// change css value
-		document.body.style.setProperty("--toolbar_opacity", String(opacity));
-		document.body.style.setProperty("--toolbar_scale", String(scale));
-		document.body.style.setProperty("--toolbar_margin", String(margin));
+		document.body.style.setProperty(
+			'--toolbar_opacity',
+			String( opacity )
+		);
+		document.body.style.setProperty( '--toolbar_scale', String( scale ) );
+		document.body.style.setProperty( '--toolbar_margin', String( margin ) );
 
 		// toggle body class
-		document.body.classList.toggle("is_hover_effect", Boolean(showFlg));
+		document.body.classList.toggle( 'is_hover_effect', Boolean( showFlg ) );
 
 		// サイドバーを開いただけでは保存しない
-		if (isFirstRender.current) {
+		if ( isFirstRender.current ) {
 			isFirstRender.current = false;
 			return;
 		}
 
-		const settings = { opacity, scale, margin, on_flg: Boolean(showFlg) };
+		const settings = { opacity, scale, margin, on_flg: Boolean( showFlg ) };
 
 		// サイドバーを開き直したときに、変更後の値を初期値として使う
-		Object.assign(lktb_opt, settings);
+		Object.assign( options, settings );
 
 		// save data
 		pendingSettings.current = settings;
-		const timer = setTimeout(() => {
-			saveSettings(pendingSettings.current);
+		const timer = setTimeout( () => {
+			saveSettings( pendingSettings.current );
 			pendingSettings.current = null;
-		}, SAVE_DELAY);
+		}, SAVE_DELAY );
 
-		return () => clearTimeout(timer);
-	}, [opacity, scale, margin, showFlg]);
+		return () => clearTimeout( timer );
+	}, [ opacity, scale, margin, showFlg ] );
 
 	// 保存待ちのままサイドバーが閉じられた場合は、すぐに保存する
 	useEffect(
 		() => () => {
-			if (pendingSettings.current) {
-				saveSettings(pendingSettings.current);
+			if ( pendingSettings.current ) {
+				saveSettings( pendingSettings.current );
 				pendingSettings.current = null;
 			}
 		},
-		[],
+		[]
 	);
 
 	return (
 		<Fragment>
 			<PanelBody>
 				<RangeControl
-					label={__("Opacity", "low-key-toolbar")}
-					value={opacity}
+					label={ __( 'Opacity', 'low-key-toolbar' ) }
+					value={ opacity }
 					// allowReset={true}
-					initialPosition={opDef}
-					min={0.1}
-					max={1}
-					step={0.1}
-					onChange={(value) => setOpacity(value)}
+					initialPosition={ opDef }
+					min={ 0.1 }
+					max={ 1 }
+					step={ 0.1 }
+					onChange={ ( value ) => setOpacity( value ) }
 				/>
 				<RangeControl
-					label={__("Scale", "low-key-toolbar")}
-					value={scale}
+					label={ __( 'Scale', 'low-key-toolbar' ) }
+					value={ scale }
 					// allowReset={true}
-					initialPosition={scaleDef}
-					min={0.1}
-					max={1}
-					step={0.1}
-					onChange={(value) => setScale(value)}
+					initialPosition={ scaleDef }
+					min={ 0.1 }
+					max={ 1 }
+					step={ 0.1 }
+					onChange={ ( value ) => setScale( value ) }
 				/>
 				<RangeControl
-					label={__("Margin Bottom (px)", "low-key-toolbar")}
-					value={margin}
+					label={ __( 'Margin Bottom (px)', 'low-key-toolbar' ) }
+					value={ margin }
 					// allowReset={true}
-					initialPosition={marginDef}
-					min={0}
-					max={12}
-					step={1}
-					onChange={(value) => setMargin(value)}
+					initialPosition={ marginDef }
+					min={ 0 }
+					max={ 12 }
+					step={ 1 }
+					onChange={ ( value ) => setMargin( value ) }
 				/>
 			</PanelBody>
 			<PanelBody>
 				<ToggleControl
-					label={__(
-						"When hovering, Return to original size",
-						"low-key-toolbar",
-					)}
-					checked={showFlg}
-					onChange={() => setShowFlg(!showFlg)}
+					label={ __(
+						'When hovering, Return to original size',
+						'low-key-toolbar'
+					) }
+					checked={ showFlg }
+					onChange={ () => setShowFlg( ! showFlg ) }
 				/>
 			</PanelBody>
 		</Fragment>
@@ -145,12 +151,12 @@ const LowKeyToolBarPluginSidebar = () => {
 	return (
 		<Fragment>
 			<PluginSidebarMoreMenuItem target="sidebar-name">
-				{__("Low-Key ToolBar setting", "low-key-toolbar")}
+				{ __( 'Low-Key ToolBar setting', 'low-key-toolbar' ) }
 			</PluginSidebarMoreMenuItem>
 			<PluginSidebar
 				name="sidebar-name"
-				icon={LowKeyToolbarIcon}
-				title={__("Low-Key ToolBar", "low-key-toolbar")}
+				icon={ LowKeyToolbarIcon }
+				title={ __( 'Low-Key ToolBar', 'low-key-toolbar' ) }
 			>
 				<PluginMetaFields />
 			</PluginSidebar>
@@ -158,7 +164,7 @@ const LowKeyToolBarPluginSidebar = () => {
 	);
 };
 
-registerPlugin("low-key-toolbar", {
+registerPlugin( 'low-key-toolbar', {
 	icon: <LowKeyToolbarIcon />,
 	render: LowKeyToolBarPluginSidebar,
-});
+} );

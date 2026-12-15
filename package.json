@@ -8,21 +8,20 @@
 	"scripts": {
 		"build": "wp-scripts build",
 		"format": "wp-scripts format",
-		"lint:css": "wp-scripts lint-style",
+		"lint:css": "wp-scripts lint-style --allow-empty-input",
 		"lint:js": "wp-scripts lint-js",
 		"start": "wp-scripts start",
-		"packages-update": "wp-scripts packages-update"
+		"packages-update": "wp-scripts packages-update",
+		"dist": "wp-scripts build && gulp dist"
 	},
-	"dependencies": {
-		"@wordpress/block-editor": "^14.6.0",
-		"@wordpress/blocks": "^14.0.0",
-		"@wordpress/i18n": "^5.11.0",
-		"po2json": "^0.4.5",
+	"devDependencies": {
+		"@wordpress/scripts": "^37.3.0",
+		"gulp": "^5.0.1",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1"
 	},
-	"devDependencies": {
-		"@wordpress/scripts": "^30.4.0",
-		"gulp": "^4.0.2"
-	}
+	"engines": {
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+	},
+	"prettier": "@wordpress/prettier-config"
 }
