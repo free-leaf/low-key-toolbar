@@ -53,87 +53,106 @@ class Low_Key_Toolbar_Admin {
 	}
 
 	/**
-	 * Register options
+	 * ユーザーごとの設定を保存する user meta のキー
 	 *
-	 * @since 1.0.0
+	 * マルチサイトでサイトごとに設定を分けるため、接頭辞を付ける
+	 *
+	 * @since 1.2.0
+	 * @return string
 	 */
-	public function register_options() {
+	private function get_meta_key() {
+		global $wpdb;
+		return $wpdb->get_blog_prefix() . 'low_key_toolbar_settings';
+	}
 
-		/*
-		register_setting(
-			$this->plugin_name,
-			$this->plugin_name,
+	/**
+	 * Register user meta to save settings for each user.
+	 *
+	 * @since 1.2.0
+	 */
+	public function register_user_settings() {
+		register_meta(
+			'user',
+			$this->get_meta_key(),
 			array(
-				'type'              => 'array',
+				'type'              => 'object',
+				'single'            => true,
+				'sanitize_callback' => array( $this, 'sanitize_settings' ),
 				'show_in_rest'      => array(
+					'name'   => 'low_key_toolbar_settings',
+					'type'   => 'object',
 					'schema' => array(
-						'items' => array(
-							'type'       => 'object',
-							'properties' => array(
-								'opacity' => array(
-									'type' => 'number',
-								),
-								'scale'   => array(
-									'type' => 'number',
-								),
-							),
+						'type'                 => 'object',
+						// 公開されているユーザー情報には含めない.
+						'context'              => array( 'edit' ),
+						'properties'           => array(
+							'opacity' => array( 'type' => 'number' ),
+							'scale'   => array( 'type' => 'number' ),
+							'margin'  => array( 'type' => 'integer' ),
+							'on_flg'  => array( 'type' => 'boolean' ),
 						),
+						'additionalProperties' => false,
 					),
 				),
-				'sanitize_callback' => array( $this, 'validate' ),
-				'default'           => array(
-					'opacity' => LOW_KEY_TOOLBAR_OPACITY,
-					'scale'   => LOW_KEY_TOOLBAR_SCALE,
-				),
 			)
-		); */
+		);
+	}
 
-		$opt_prefix = 'low_key_toolbar_';
-		register_setting(
-			$this->plugin_name,
-			$opt_prefix . 'opacity',
-			array(
-				'type'              => 'number',
-				'show_in_rest'      => true,
-				'default'           => LOW_KEY_TOOLBAR_OPACITY,
-				'sanitize_callback' => function ( $value ) {
-					return $this->check_number( $value );
-				},
-			)
+	/**
+	 * Get default settings.
+	 *
+	 * 1.1.x までのサイト共通の設定があれば、それを初期値として引き継ぐ
+	 *
+	 * @since 1.2.0
+	 * @return array
+	 */
+	private function get_default_settings() {
+		return array(
+			'opacity' => get_option( 'low_key_toolbar_opacity', LOW_KEY_TOOLBAR_OPACITY ),
+			'scale'   => get_option( 'low_key_toolbar_scale', LOW_KEY_TOOLBAR_SCALE ),
+			'margin'  => get_option( 'low_key_toolbar_margin', LOW_KEY_TOOLBAR_MARGIN ),
+			'on_flg'  => get_option( 'low_key_toolbar_on_flg', LOW_KEY_TOOLBAR_ON_FLG ),
 		);
-		register_setting(
-			$this->plugin_name,
-			$opt_prefix . 'scale',
-			array(
-				'type'              => 'number',
-				'show_in_rest'      => true,
-				'default'           => LOW_KEY_TOOLBAR_SCALE,
-				'sanitize_callback' => function ( $value ) {
-					return $this->check_number( $value );
-				},
-			)
+	}
+
+	/**
+	 * Sanitize settings.
+	 *
+	 * @since 1.2.0
+	 * @param mixed $settings 設定値.
+	 * @return array
+	 */
+	public function sanitize_settings( $settings ) {
+		$settings = wp_parse_args( is_array( $settings ) ? $settings : array(), $this->get_default_settings() );
+
+		return array(
+			'opacity' => $this->check_number( $settings['opacity'] ),
+			'scale'   => $this->check_number( $settings['scale'] ),
+			'margin'  => $this->check_margin( $settings['margin'], LOW_KEY_TOOLBAR_MARGIN_MAX ),
+			'on_flg'  => (bool) $settings['on_flg'],
 		);
-		register_setting(
-			$this->plugin_name,
-			$opt_prefix . 'margin',
-			array(
-				'type'              => 'number',
-				'show_in_rest'      => true,
-				'default'           => LOW_KEY_TOOLBAR_MARGIN,
-				'sanitize_callback' => function ( $value ) {
-					return $this->check_margin( $value, LOW_KEY_TOOLBAR_MARGIN );
-				},
-			)
-		);
-		register_setting(
-			$this->plugin_name,
-			$opt_prefix . 'on_flg',
-			array(
-				'type'         => 'boolean',
-				'show_in_rest' => true,
-				'default'      => LOW_KEY_TOOLBAR_ON_FLG,
-			)
-		);
+	}
+
+	/**
+	 * Get settings of the current user.
+	 *
+	 * @since 1.2.0
+	 * @return array
+	 */
+	public function get_settings() {
+		return $this->sanitize_settings( get_user_meta( get_current_user_id(), $this->get_meta_key(), true ) );
+	}
+
+	/**
+	 * 投稿の編集画面またはサイトエディターかどうか
+	 *
+	 * @since 1.2.0
+	 * @return bool
+	 */
+	private function is_target_screen() {
+		$screen = get_current_screen();
+
+		return $screen && $screen->is_block_editor() && in_array( $screen->base, array( 'post', 'site-editor' ), true );
 	}
 
 	/**
@@ -174,47 +193,45 @@ class Low_Key_Toolbar_Admin {
 	}
 
 	/**
-	 * ブロックは追加しないがツールバーを表示させるために登録は必要
+	 * Register the script for the block editor.
 	 *
-	 * @see https://developer.wordpress.org/block-editor/tutorials/block-tutorial/writing-your-first-block-type/
+	 * 依存関係とバージョンはビルド時に生成される index.asset.php から取得する
 	 */
-	public function create_block_init() {
-		// Register block editor script for backend.
-		// $dependencies = array( 'wp-i18n', 'wp-blocks', 'wp-edit-post', 'wp-element', 'wp-editor', 'wp-components', 'wp-data', 'wp-plugins', 'wp-edit-post' );
-
-		$dependencies = array( 'jquery', 'wp-api', 'wp-components', 'wp-edit-post', 'wp-element', 'wp-i18n', 'wp-plugins', 'wp-polyfill' );
+	public function register_script() {
+		$asset = require plugin_dir_path( __DIR__ ) . 'build/index.asset.php';
 
 		wp_register_script(
 			$this->plugin_name,
 			plugins_url( '/build/index.js', __DIR__ ),
-			$dependencies,
-			filemtime( plugin_dir_path( __DIR__ ) . 'build/index.js' ),
+			$asset['dependencies'],
+			$asset['version'],
 			true
 		);
+	}
 
-		register_block_type(
-			'create-block/low-key-toolbar',
-			array(
-				'editor_script' => $this->plugin_name,
-			)
-		);
+	/**
+	 * Enqueue the script for the block editor.
+	 *
+	 * ウィジェット画面では wp-editor を読み込むと警告が出るため、対象の画面だけで読み込む
+	 */
+	public function enqueue_script() {
+		if ( $this->is_target_screen() ) {
+			wp_enqueue_script( $this->plugin_name );
+		}
 	}
 
 	/**
 	 * Add class to admin body
 	 *
-	 * @param array $classes admin body classes
-	 * @return array
+	 * @param string $classes admin body classes.
+	 * @return string
 	 */
 	public function add_admin_body_class( $classes ) {
-		$screen = get_current_screen();
-		$on_flg = get_option( 'low_key_toolbar_on_flg' );
+		if ( $this->is_target_screen() ) {
+			$classes .= ' low_key_toolbar';
 
-		if ( 'edit' === $screen->base || 'post' === $screen->base ) {
-			if ( $on_flg ) {
-				$classes .= 'low_key_toolbar is_hover_effect';
-			} else {
-				$classes .= 'low_key_toolbar';
+			if ( $this->get_settings()['on_flg'] ) {
+				$classes .= ' is_hover_effect';
 			}
 		}
 		return $classes;
@@ -226,6 +243,10 @@ class Low_Key_Toolbar_Admin {
 	 * @link https://rfs.jp/sb/wordpress/wp-lab/wp_add_inline_style.html
 	 */
 	public function enqueue_inline_style() {
+
+		if ( ! $this->is_target_screen() ) {
+			return;
+		}
 
 		$css = $this->inline_css();
 
@@ -247,41 +268,40 @@ class Low_Key_Toolbar_Admin {
 	 * @return string
 	 */
 	public function inline_css() {
-		global $post, $pagenow;
-
-		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {
-			return;
-		}
-
-		if ( apply_filters( 'replace_editor', false, $post ) === true ) {
-			return;
-		} elseif ( function_exists( 'use_block_editor_for_post' ) && ! use_block_editor_for_post( $post ) ) {
-				return;
-		}
-
-		$opacity = get_option( 'low_key_toolbar_opacity' );
-		$scale   = get_option( 'low_key_toolbar_scale' );
-		$margin  = get_option( 'low_key_toolbar_margin' );
+		$settings = $this->get_settings();
 
 		ob_start();
 		?>
 		<style>
 			body {
-				--toolbar_opacity: <?php echo esc_attr( $opacity ); ?>;
-				--toolbar_scale:<?php echo esc_attr( $scale ); ?>;
-				--toolbar_margin:<?php echo esc_attr( $margin ); ?>;
+				--toolbar_opacity: <?php echo esc_attr( $settings['opacity'] ); ?>;
+				--toolbar_scale:<?php echo esc_attr( $settings['scale'] ); ?>;
+				--toolbar_margin:<?php echo esc_attr( $settings['margin'] ); ?>;
 			}
-			.low_key_toolbar .block-editor-block-contextual-toolbar:not(.is-fixed) {
+			.low_key_toolbar .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar {
 				opacity : var(--toolbar_opacity);
 				transform: scale(var(--toolbar_scale));
-				transform-origin: left bottom;
+				transform-origin: calc( -1 * var(--toolbar_offset, 0px) ) bottom;
 				transition: all 0.2s;
 				margin-bottom: calc( var(--toolbar_margin) * 1px )!important;
 			}
-			.low_key_toolbar.is_hover_effect .block-editor-block-contextual-toolbar:not(.is-fixed):hover {
+			/* 親ブロックの選択ボタンが左に付く場合、コアが確保する余白の分だけ基準点をブロックの左端にずらす */
+			.low_key_toolbar .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar.has-parent {
+				--toolbar_offset: 56px;
+			}
+			.low_key_toolbar .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar.has-parent:has(.block-editor-block-parent-selector__inserter) {
+				--toolbar_offset: 94px;
+			}
+			.show-icon-labels .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar.has-parent {
+				--toolbar_offset: 0px!important;
+			}
+			.rtl.low_key_toolbar .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar {
+				transform-origin: calc( 100% + var(--toolbar_offset, 0px) ) bottom;
+			}
+			.low_key_toolbar.is_hover_effect .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar:hover {
 				transform:scale(1);
 			}
-			.low_key_toolbar .block-editor-block-contextual-toolbar:not(.is-fixed):hover {
+			.low_key_toolbar .block-editor-block-list__block-popover .block-editor-block-contextual-toolbar:hover {
 				opacity: 1;
 			}
 		</style>
@@ -322,13 +342,6 @@ class Low_Key_Toolbar_Admin {
 	 * @return void
 	 */
 	public function option_to_js_variable() {
-
-		$lktb_var = array(
-			'opacity' => get_option( 'low_key_toolbar_opacity' ),
-			'scale'   => get_option( 'low_key_toolbar_scale' ),
-			'on_flg'  => (bool) get_option( 'low_key_toolbar_on_flg' ),
-			'margin'  => get_option( 'low_key_toolbar_margin' ),
-		);
-		wp_localize_script( $this->plugin_name, 'lktb_opt', $lktb_var );
+		wp_localize_script( $this->plugin_name, 'lktb_opt', $this->get_settings() );
 	}
 }

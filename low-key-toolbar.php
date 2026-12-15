@@ -2,14 +2,14 @@
 /**
  * Plugin Name:       Low-Key Toolbar
  * Description:       This plugin add translucent option to block editor toolbar.
- * Requires at least: 5.7
+ * Requires at least: 6.6
  * Requires PHP:      7.4
- * Version:           1.1.1
+ * Version:           1.2.0
  * Author:            Makoto Nakao
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       low-key-toolbar
- * Domain Path        /languages
+ * Domain Path:       /languages
  *
  * @package           create-block
  */
@@ -21,10 +21,11 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Define constant value.
  */
-define( 'LOW_KEY_TOOLBAR_VERSION', '1.1.1' );
+define( 'LOW_KEY_TOOLBAR_VERSION', '1.2.0' );
 define( 'LOW_KEY_TOOLBAR_OPACITY', 0.4 );
 define( 'LOW_KEY_TOOLBAR_SCALE', 0.6 );
 define( 'LOW_KEY_TOOLBAR_MARGIN', 0 ); // default margin
+define( 'LOW_KEY_TOOLBAR_MARGIN_MAX', 12 ); // Keep in sync with the slider in src/sidebar/sidebar.js.
 define( 'LOW_KEY_TOOLBAR_ON_FLG', false );
 define( 'LOW_KEY_TOOLBAR_PATH', untrailingslashit( plugin_dir_path( __FILE__ ) ) );
 

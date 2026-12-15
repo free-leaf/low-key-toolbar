@@ -39,3 +39,7 @@ msgstr "Low-Key Toolbar の設定"
 #: src/sidebar/sidebar.js:134
 msgid "Low-Key ToolBar"
 msgstr "Low-Key Toolbar"
+
+#: src/sidebar/sidebar.js
+msgid "Failed to save Low-Key ToolBar settings."
+msgstr "Low-Key Toolbar の設定を保存できませんでした。"
